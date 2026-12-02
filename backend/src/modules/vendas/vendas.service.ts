@@ -6,7 +6,7 @@ import {
 
 import { randomUUID } from 'crypto';
 
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { CreateSaleDto } from './dto/create-venda.dto';
 
 @Injectable()
@@ -17,11 +17,14 @@ export class SalesService {
     return await this.prisma.$transaction(async (tx) => {
       let subtotal = 0;
 
+      const estoquePorProduto = new Map<
+        string,
+        { quantidade: number; nome: string }
+      >();
       const itemsProcessados: Array<{
         produtoId: string;
         quantidade: number;
         precoUnitario: number;
-        custoUnitario: number;
       }> = [];
 
       // =========================
@@ -38,14 +41,16 @@ export class SalesService {
           );
         }
 
-        if (produto.estoqueAtual < item.quantidade) {
+        const quantidade =
+          (estoquePorProduto.get(produto.id)?.quantidade ?? 0) + item.quantidade;
+        if (produto.estoqueAtual < quantidade) {
           throw new BadRequestException(
             `Estoque insuficiente para ${produto.nome}`,
           );
         }
 
+        estoquePorProduto.set(produto.id, { quantidade, nome: produto.nome });
         const precoUnitario = Number(produto.precoVenda);
-        const custoUnitario = Number(produto.precoCusto);
 
         subtotal += precoUnitario * item.quantidade;
 
@@ -53,8 +58,24 @@ export class SalesService {
           produtoId: produto.id,
           quantidade: item.quantidade,
           precoUnitario,
-          custoUnitario,
         });
+      }
+
+      const estoqueOrdenado = [...estoquePorProduto.entries()].sort(
+        ([idA], [idB]) => idA.localeCompare(idB),
+      );
+      for (const [produtoId, { quantidade, nome }] of estoqueOrdenado) {
+        const { count } = await tx.produto.updateMany({
+          where: { id: produtoId, estoqueAtual: { gte: quantidade } },
+          data: {
+            estoqueAtual: { decrement: quantidade },
+            itensVendidos: { increment: quantidade },
+          },
+        });
+
+        if (count === 0) {
+          throw new BadRequestException(`Estoque insuficiente para ${nome}`);
+        }
       }
 
       const total = subtotal;
@@ -96,25 +117,6 @@ export class SalesService {
         },
       });
 
-      // =========================
-      // 4. ATUALIZAR ESTOQUE
-      // =========================
-      await Promise.all(
-        itemsProcessados.map((item) =>
-          tx.produto.update({
-            where: { id: item.produtoId },
-            data: {
-              estoqueAtual: {
-                decrement: item.quantidade,
-              },
-              itensVendidos: {
-                increment: item.quantidade,
-              },
-            },
-          }),
-        ),
-      );
-
       return venda;
     });
   }
@@ -126,7 +128,7 @@ export class SalesService {
     return await this.prisma.venda.findMany({
       include: {
         cliente: true,
-        usuario: true,
+        usuario: { omit: { password: true } },
         itens: {
           include: {
             produto: true,
@@ -148,7 +150,7 @@ export class SalesService {
       where: { id },
       include: {
         cliente: true,
-        usuario: true,
+        usuario: { omit: { password: true } },
         itens: {
           include: {
             produto: true,

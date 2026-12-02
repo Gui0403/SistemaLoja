@@ -1,95 +1,67 @@
 "use client";
 
-import React, { useState } from 'react';
 import {
-    LayoutDashboard, Package, ShoppingCart,
-    Database, BarChart3, TrendingUp, FileText,
-    Settings, LogOut
-} from 'lucide-react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+  LayoutDashboard, Package, ShoppingCart, Database, BarChart3, TrendingUp,
+  FileText, Settings, LogIn,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-interface SidebarProps {
-    isOpen: boolean;
-}
+const menuItems = [
+  { icon: LayoutDashboard, label: "Dashboard", path: "/" },
+  { icon: Package, label: "Produtos", path: "/produtos" },
+  { icon: ShoppingCart, label: "Vendas", path: "/vendas" },
+  { icon: Database, label: "Estoque", path: "/estoque" },
+  { icon: BarChart3, label: "Faturamento", path: "/faturamento" },
+  { icon: TrendingUp, label: "Lucro", path: "/lucro" },
+  { icon: FileText, label: "Relatórios", path: "/relatorios" },
+  { icon: Settings, label: "Configurações", path: "/configuracoes" },
+];
 
-// 1. Atualizamos a interface do NavItem para aceitar a função de clique
-interface NavItemProps {
-    icon: React.ElementType;
-    label: string;
-    active: boolean;
-    isOpen: boolean;
-    onClick: () => void;
-}
+const linkClass = "flex items-center gap-3 rounded-lg p-3 text-gray-600 transition-colors hover:bg-blue-50";
 
-const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, isOpen, onClick }) => (
-    <button
-        onClick={onClick}
-        className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all duration-200 w-full ${active ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-blue-50'
-            }`}
+export function Sidebar({ isOpen }: { isOpen: boolean }) {
+  const pathname = usePathname();
+
+  return (
+    <aside
+      id="loja-sidebar"
+      className={`fixed z-50 flex h-full flex-col border-r border-gray-200 bg-white p-4 transition-all duration-300 ${isOpen ? "w-20 sm:w-64" : "w-16 sm:w-20"}`}
     >
-        <Icon size={20} className="min-w-[20px]" />
-        {isOpen && <span className="font-medium text-sm whitespace-nowrap">{label}</span>}
-    </button>
-);
+      <div className="mb-10 flex items-center px-1">
+        <div className="rounded bg-blue-600 p-1.5 text-xs font-bold text-white">LG</div>
+        {isOpen && (
+          <div className="ml-3 hidden sm:block">
+            <p className="text-sm font-bold leading-none text-gray-800">Loja Gestão</p>
+            <p className="text-xs text-gray-500">Sistema de Vendas</p>
+          </div>
+        )}
+      </div>
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
-    // 2. Estado para controlar qual item está ativo (começamos com 'Dashboard')
-    const [activeItem, setActiveItem] = useState('Dashboard');
+      <nav aria-label="Menu principal" className="flex-1 space-y-1 overflow-y-auto">
+        {menuItems.map(({ icon: Icon, label, path }) => {
+          const active = pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
+          return (
+            <Link
+              key={path}
+              href={path}
+              aria-label={label}
+              aria-current={active ? "page" : undefined}
+              className={`${linkClass} ${active ? "bg-blue-600 text-white shadow-md hover:bg-blue-700" : ""}`}
+            >
+              <Icon size={20} className="shrink-0" aria-hidden="true" />
+              {isOpen && <span className="hidden whitespace-nowrap text-sm font-medium sm:inline">{label}</span>}
+            </Link>
+          );
+        })}
+      </nav>
 
-    // Lista de itens para facilitar a renderização dinâmica
-    const menuItems = [
-        { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
-        { icon: Package, label: 'Produtos', path: '/produtos' },
-        { icon: ShoppingCart, label: 'Vendas', path: '/vendas' },
-        { icon: Database, label: 'Estoque', path: '/estoque' },
-        { icon: BarChart3, label: 'Faturamento', path: '/faturamento' },
-        { icon: TrendingUp, label: 'Lucro', path: '/lucro' },
-        { icon: FileText, label: 'Relatórios', path: '/relatorios' },
-        { icon: Settings, label: 'Configurações', path: '/configuracoes' },
-    ];
-
-    return (
-        <aside className={`bg-white border-r border-gray-200 flex flex-col p-4 fixed h-full transition-all duration-300 z-50 ${isOpen ? 'w-64' : 'w-20'
-            }`}>
-            <div className="flex items-center mb-10 px-2">
-                <div className="bg-blue-600 p-1.5 rounded text-white font-bold text-xs">LG</div>
-                {isOpen && (
-                    <div className="ml-3">
-                        <h1 className="font-bold text-gray-800 text-sm leading-none">Loja Gestão</h1>
-                        <p className="text-[10px] text-gray-400">Sistema de Vendas</p>
-                    </div>
-                )}
-            </div>
-
-            <nav className="space-y-1 flex-1">
-                {menuItems.map((item) => (
-                    <Link href={item.path} key={item.label}>
-                        <NavItem
-                            icon={item.icon}
-                            label={item.label}
-                            isOpen={isOpen}
-                            active={usePathname() === item.path}
-                            onClick={() => { }}
-                        />
-                    </Link>
-                ))}
-            </nav>
-
-            <div className="border-t pt-4">
-                <NavItem
-                    icon={LogOut}
-                    label="Sair"
-                    isOpen={isOpen}
-                    active={activeItem === 'Sair'}
-                    onClick={() => setActiveItem('Sair')}
-                />
-                {isOpen && (
-                    <p className="text-[9px] text-gray-400 mt-4 px-2 leading-tight">
-                        © 2024 Loja Gestão<br />Todos os direitos reservados.
-                    </p>
-                )}
-            </div>
-        </aside>
-    );
-};
+      <div className="border-t pt-4">
+        <Link href="/login" aria-label="Acessar conta" className={linkClass}>
+          <LogIn size={20} className="shrink-0" aria-hidden="true" />
+          {isOpen && <span className="hidden whitespace-nowrap text-sm font-medium sm:inline">Acessar conta</span>}
+        </Link>
+      </div>
+    </aside>
+  );
+}

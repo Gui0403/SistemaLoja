@@ -1,20 +1,23 @@
-import { IsEmail, IsNotEmpty } from "class-validator";
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class SignUpDTO {
-    @IsNotEmpty()
-    name!: string;
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
 
-    @IsEmail()
-    email!: string;
+  @IsEmail()
+  email!: string;
 
-    @IsNotEmpty()
-    password!: string;
+  @IsString()
+  @IsNotEmpty()
+  password!: string;
 }
 
 export class SignInDTO {
-    @IsEmail()
-    email!: string;
+  @IsEmail()
+  email!: string;
 
-    @IsNotEmpty()
-    password!: string;
+  @IsString()
+  @IsNotEmpty()
+  password!: string;
 }

@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Frontend da SistemaLoja
 
-## Getting Started
-
-First, run the development server:
+Com Node.js compatível com Next.js 16, instale as dependências e inicie o frontend pela pasta `frontend`.
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3001 e entre com uma conta existente do backend. A sessão usa um cookie do próprio frontend, com `HttpOnly`, `SameSite=Lax` e `Secure` em produção. Para desenvolvimento por HTTP, use `npm run dev`. Use HTTPS nos ambientes de produção.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Defina `API_URL` no ambiente do servidor Next.js quando o backend estiver em outro endereço. O padrão é `http://127.0.0.1:3000`. Com o Docker Compose atual, execute o frontend no host e use a porta 3000 publicada pelo serviço `app`. Se o frontend estiver na mesma rede do Compose, use `http://app:3000`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Se um proxy reverso alterar o host ou protocolo visto pelo Next.js, configure `APP_ORIGIN` com a origem pública exata (exemplo: `https://loja.example.com`). O servidor valida a origem dos POSTs de login, logout e cadastro de produtos.
 
-## Learn More
+O frontend encaminha operações autenticadas para `GET /auth/me`, `GET /products`, `POST /products`, `GET /categories` e `GET /dashboard/stats`. É preciso ter pelo menos uma categoria para cadastrar um produto. O dashboard informa quando falta custo histórico para o lucro ou base para comparar com o mês anterior.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+npm start
+```

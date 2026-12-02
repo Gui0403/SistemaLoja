@@ -2,17 +2,30 @@
 
 import React, { useState } from 'react';
 import { Lock, Mail, Eye, EyeOff, LogIn } from 'lucide-react';
-import Link from 'next/link';
+
+import { api, apiErrorMessage } from "../services/api";
 
 export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [message, setMessage] = useState('');
 
-    const handleLogin = (e: React.FormEvent) => {
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        // Aqui chamaremos a API do NestJS futuramente
-        console.log({ email, password });
+        if (isSubmitting) return;
+        setIsSubmitting(true);
+        setMessage("");
+        try {
+            await api.post("/auth/signin", { email, password });
+            setPassword("");
+            window.location.replace("/");
+        } catch (error) {
+            setMessage(apiErrorMessage(error, "Não foi possível entrar no sistema. Tente novamente."));
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -41,10 +54,12 @@ export default function LoginPage() {
 
                         {/* Email */}
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">E-mail</label>
+                            <label htmlFor="login-email" className="text-xs font-bold text-gray-400 uppercase tracking-wider">E-mail</label>
                             <div className="relative">
                                 <Mail className="absolute left-3 top-3 text-gray-300" size={18} />
                                 <input
+                                    id="login-email"
+                                    autoComplete="username"
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
@@ -58,12 +73,13 @@ export default function LoginPage() {
                         {/* Senha */}
                         <div className="space-y-2">
                             <div className="flex justify-between items-center">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Senha</label>
-                                <a href="#" className="text-[10px] font-bold text-blue-600 hover:underline">Esqueceu a senha?</a>
+                                <label htmlFor="login-password" className="text-xs font-bold text-gray-400 uppercase tracking-wider">Senha</label>
                             </div>
                             <div className="relative">
                                 <Lock className="absolute left-3 top-3 text-gray-300" size={18} />
                                 <input
+                                    id="login-password"
+                                    autoComplete="current-password"
                                     type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
@@ -73,6 +89,7 @@ export default function LoginPage() {
                                 />
                                 <button
                                     type="button"
+                                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                                     onClick={() => setShowPassword(!showPassword)}
                                     className="absolute right-3 top-3 text-gray-300 hover:text-gray-500 transition-colors"
                                 >
@@ -83,21 +100,17 @@ export default function LoginPage() {
                         <div className="flex justify-center w-full mt-4">
                             <button
                                 type="submit"
-                                className="w-[300px] h-52px] bg-blue-600 text-white rounded-2xl font-bold text-sm hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                                disabled={isSubmitting}
+                                className="w-[300px] h-[52px] bg-blue-600 text-white rounded-2xl font-bold text-sm hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
                             >
                                 <LogIn size={18} />
-                                Entrar no Sistema
+                                {isSubmitting ? "Entrando…" : "Entrar no Sistema"}
                             </button>
                         </div>
 
+                        {message && <p role="status" className="text-sm text-amber-800">{message}</p>}
                     </form>
 
-                    {/* Footer do Card */}
-                    <div className="mt-8 pt-6 border-t border-gray-50 text-center">
-                        <p className="text-gray-400 text-xs">
-                            Não tem uma conta? <a href="#" className="text-blue-600 font-bold hover:underline">Solicite acesso</a>
-                        </p>
-                    </div>
                 </div>
 
                 {/* Rodapé da Página */}

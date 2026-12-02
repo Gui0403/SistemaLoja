@@ -1,11 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "@/*": [
-        "src/*"
-      ]
-    }
-  }
+    "incremental": false
+  },
+  "exclude": ["src/**/*.spec.ts", "src/**/*.e2e-spec.ts"]
 }

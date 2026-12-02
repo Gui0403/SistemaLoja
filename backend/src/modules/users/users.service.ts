@@ -1,27 +1,15 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-
-import { PrismaService } from 'src/prisma/prisma.service';
-
+import * as bcrypt from 'bcrypt';
+import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) { }
-
-  async findAll() {
-    return await this.prisma.user.findMany({
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-  }
+  constructor(private readonly prisma: PrismaService) {}
 
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
@@ -45,17 +33,26 @@ export class UsersService {
   async update(id: string, dto: UpdateUserDto) {
     await this.findOne(id);
 
-    return await this.prisma.user.update({
+    const { password, ...profile } = dto;
+    if (password !== undefined && Buffer.byteLength(password, 'utf8') > 72) {
+      throw new BadRequestException('A senha deve ter até 72 bytes');
+    }
+    const hashedPassword =
+      password === undefined ? undefined : await bcrypt.hash(password, 10);
+
+    return this.prisma.user.update({
       where: { id },
-      data: dto,
+      data: { ...profile, password: hashedPassword },
+      omit: { password: true },
     });
   }
 
   async remove(id: string) {
     await this.findOne(id);
 
-    return await this.prisma.user.delete({
+    return this.prisma.user.delete({
       where: { id },
+      omit: { password: true },
     });
   }
 }

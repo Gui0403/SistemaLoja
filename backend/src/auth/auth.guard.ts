@@ -1,35 +1,59 @@
-import { CanActivate, Injectable, UnauthorizedException } from "@nestjs/common";
-import { jwtConstants } from "./contants";
-import { JwtService } from "@nestjs/jwt";
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from '../prisma/prisma.service';
+import type { AuthenticatedRequest } from './authenticated-request';
+import { PUBLIC_ROUTE } from './public.decorator';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-    constructor(private jwtService: JwtService) { }
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
+  ) {}
 
-    async canActivate(ExecutionContext): Promise<boolean> {
-        const request = ExecutionContext.switchToHttp().getRequest();
-
-        const token = this.extractTokenFromHeader(request);
-
-        if (!token) {
-            throw new UnauthorizedException();
-        }
-        try {
-            const payload = await this.jwtService.verifyAsync(token, {
-                secret: jwtConstants.secret,
-            });
-
-            request['user'] = payload;
-        } catch {
-            throw new UnauthorizedException();
-        }
-
-        return true;
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (this.reflector.get<boolean>(PUBLIC_ROUTE, context.getHandler())) {
+      return true;
     }
 
-    private extractTokenFromHeader(request: Request): string | undefined {
-        const [type, token] = request.headers['authorization']?.split(' ') ?? [''];
-        return type === 'Bearer' ? token : undefined;
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const token = /^Bearer ([^\s]+)$/i.exec(
+      request.headers.authorization ?? '',
+    )?.[1];
+    if (!token) {
+      throw new UnauthorizedException();
     }
+
+    let payload: { sub?: unknown; exp?: unknown };
+    try {
+      payload = await this.jwtService.verifyAsync(token);
+    } catch {
+      throw new UnauthorizedException();
+    }
+    if (
+      typeof payload?.sub !== 'string' ||
+      !payload.sub ||
+      typeof payload.exp !== 'number'
+    ) {
+      throw new UnauthorizedException();
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, name: true, email: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    request.user = user;
+    return true;
+  }
 }
-

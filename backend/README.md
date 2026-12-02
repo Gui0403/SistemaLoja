@@ -27,8 +27,24 @@
 
 ## Project setup
 
+Execute os comandos do npm a partir de `backend/` com Node.js 24, a mesma versão usada na imagem Docker.
+
 ```bash
-$ npm install
+npm ci
+npm run prisma:generate
+```
+
+Configure `DATABASE_URL` com a URL PostgreSQL usada pela API. Para isolar o acesso do Prisma CLI, defina também `DIRECT_URL` com a conexão direta ao mesmo banco. O CLI usa `DATABASE_URL` quando `DIRECT_URL` está vazia ou ausente. As duas variáveis podem ser definidas no ambiente ou em `backend/.env`.
+
+Para aplicar as migrações existentes ao banco configurado, execute `npx prisma migrate deploy`. A geração do cliente e o build independem do banco. Após alterar o schema, execute `npm run prisma:generate` antes de rodar o Nest em modo de desenvolvimento ou executar os testes. `npm run build` gera o cliente automaticamente.
+
+Com Docker Compose, execute os comandos abaixo a partir da raiz do repositório. Aguarde o PostgreSQL iniciar antes de aplicar as migrações e configure `JWT_SECRET` antes de iniciar o app.
+
+```bash
+docker compose up -d db
+docker compose build app
+docker compose run --rm app npx prisma migrate deploy
+docker compose up -d app
 ```
 
 ## Compile and run the project
@@ -41,8 +57,19 @@ $ npm run start
 $ npm run start:dev
 
 # production mode
+$ npm run build
 $ npm run start:prod
 ```
+
+## Autenticação
+
+Configure `JWT_SECRET` no ambiente do backend ou no arquivo `backend/.env` antes de iniciar a aplicação. Use um segredo aleatório de alta entropia e mantenha o mesmo valor entre as instâncias da API. O backend interrompe a inicialização se o segredo estiver ausente ou vazio. Com Docker Compose, defina `JWT_SECRET` no ambiente do Compose ou no arquivo `.env` da raiz do repositório.
+
+- `GET /` serve como verificação pública de disponibilidade.
+- `POST /auth/signin` recebe `{ "email": "...", "password": "..." }` e retorna HTTP 200 com `{ "acesssToken": "...", "expiresIn": 3600 }`.
+- Envie `Authorization: Bearer <acesssToken>` nas rotas protegidas. `GET /auth/me` retorna `{ "id": "...", "name": "...", "email": "..." }`.
+- `POST /auth/signup` retorna HTTP 403 por padrão. Para provisionar uma conta em ambiente controlado, execute temporariamente com `ENABLE_SIGNUP=true` e envie `{ "name": "...", "email": "...", "password": "..." }`. Remova a variável ou defina `ENABLE_SIGNUP=false` antes de expor a API.
+- Cada conta tem acesso às operações da loja e pode consultar ou alterar apenas seu próprio cadastro em `/users`. A API atribui novas vendas à conta autenticada.
 
 ## Run tests
 
