@@ -1,6 +1,11 @@
 import { api } from "./api";
 
-export const getDashboardStats = async () => {
-    const { data } = await api.get('/dashboard/stats');
-    return data;
-};
+import type { DashboardData } from "../types/dashboard";
+
+export async function getDashboardStats({ signal }: { signal: AbortSignal }) {
+  const { data } = await api.get<DashboardData>("/dashboard/stats", { signal });
+  if (!data?.stats || typeof data.stats !== "object") {
+    throw new Error("Resposta inválida para as métricas do dashboard.");
+  }
+  return data;
+}

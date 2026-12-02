@@ -16,8 +16,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-      args:
-        DATABASE_URL: postgres://admin:admin123@db:5432/sistemaloja
     container_name: sistemaloja_app
     restart: always
     depends_on:
@@ -30,6 +28,8 @@ services:
       DB_NAME: sistemaloja
       DB_PORT: 5432
       NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-}
+      ENABLE_SIGNUP: ${ENABLE_SIGNUP:-false}
     ports:
       - "3000:3000"
 

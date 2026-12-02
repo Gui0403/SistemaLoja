@@ -10,6 +10,7 @@ import { InvoicesModule } from './modules/faturas/faturas.module';
 import { ProductsModule } from './modules/products/products.module';
 import { CustomersModule } from './modules/clientes/clientes.module';
 import { CategoriesModule } from './modules/categorias/categorias.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 
 
@@ -26,6 +27,7 @@ import { CategoriesModule } from './modules/categorias/categorias.module';
     UsersModule,
     CustomersModule,
     InvoicesModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

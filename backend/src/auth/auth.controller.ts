@@ -1,25 +1,28 @@
-import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { SignInDTO, SignUpDTO } from './dtos/auth';
 import { AuthService } from './auth.service';
-import { AuthGuard } from './auth.guard';
+import type { AuthenticatedRequest } from './authenticated-request';
+import { Public } from './public.decorator';
 
 @Controller('auth')
 export class AuthController {
-    constructor(private authService: AuthService) { }
+  constructor(private readonly authService: AuthService) {}
 
-    @Post('signup')
-    async signup(@Body() body: SignUpDTO) {
-        return this.authService.signup(body);
-    }
+  @Public()
+  @Post('signup')
+  signup(@Body() body: SignUpDTO) {
+    return this.authService.signup(body);
+  }
 
-    @Post('signin')
-    async signin(@Body() body: SignInDTO) {
-        return this.authService.signin(body);
-    }
+  @Public()
+  @Post('signin')
+  @HttpCode(200)
+  signin(@Body() body: SignInDTO) {
+    return this.authService.signin(body);
+  }
 
-    @UseGuards(AuthGuard)
-    @Get('me')
-    async me(@Request() request) {
-        return request.user;
-    }
+  @Get('me')
+  me(@Req() request: AuthenticatedRequest) {
+    return request.user;
+  }
 }

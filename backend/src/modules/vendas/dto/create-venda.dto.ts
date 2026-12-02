@@ -8,7 +8,7 @@ import {
 
 import { Type } from 'class-transformer';
 
-import { FormaPagamentoEnum } from '@prisma/client';
+import { FormaPagamentoEnum } from '../../../generated/prisma/client';
 
 import { CreateSaleItemDto } from './create-sale-item.dto';
 

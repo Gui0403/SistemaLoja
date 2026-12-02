@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCustomerDto } from './dto/create-cliente.dto';
 import { UpdateCustomerDto } from './dto/update-cliente.dto';
 
